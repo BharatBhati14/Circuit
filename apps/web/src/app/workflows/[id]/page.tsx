@@ -43,23 +43,23 @@ const NODE_META: Record<
 > = {
   manual_trigger: {
     badge: "TRIGGER",
-    accent: "bg-blue-600",
-    ring: "border-blue-500 ring-2 ring-blue-500/15",
+    accent: "bg-blue-500",
+    ring: "border-blue-500 ring-2 ring-blue-500/25",
   },
   loop: {
     badge: "LOOP",
-    accent: "bg-violet-600",
-    ring: "border-violet-500 ring-2 ring-violet-500/15",
+    accent: "bg-violet-500",
+    ring: "border-violet-500 ring-2 ring-violet-500/25",
   },
   condition: {
     badge: "BRANCH",
     accent: "bg-amber-500",
-    ring: "border-amber-500 ring-2 ring-amber-500/15",
+    ring: "border-amber-500 ring-2 ring-amber-500/25",
   },
   http_request: {
     badge: "ACTION",
-    accent: "bg-emerald-600",
-    ring: "border-emerald-500 ring-2 ring-emerald-500/15",
+    accent: "bg-emerald-500",
+    ring: "border-emerald-500 ring-2 ring-emerald-500/25",
   },
 };
 
@@ -82,15 +82,15 @@ function CircuitDagNode({
 
   return (
     <div
-      className={`w-60 overflow-hidden rounded-xl border bg-white shadow-xs transition ${
-        selected ? meta.ring : "border-slate-200/90 hover:border-slate-300"
+      className={`w-60 overflow-hidden rounded-xl border bg-slate-900 shadow-md transition ${
+        selected ? meta.ring : "border-slate-800 hover:border-slate-700"
       }`}
     >
       {data.nodeType !== "manual_trigger" && (
         <Handle
           type="target"
           position={Position.Left}
-          className="!h-2.5 !w-2.5 !border-2 !border-white !bg-slate-400"
+          className="h-2.5! w-2.5! border-2! border-slate-900! bg-slate-400!"
         />
       )}
 
@@ -98,15 +98,15 @@ function CircuitDagNode({
 
       <div className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-500">
+          <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-400">
             {meta.badge}
           </span>
-          <span className="font-mono text-[10px] text-slate-400">{id}</span>
+          <span className="font-mono text-[10px] text-slate-500">{id}</span>
         </div>
-        <div className="mt-1 text-xs font-semibold text-slate-900">
+        <div className="mt-1 text-xs font-semibold text-slate-100">
           {data.label}
         </div>
-        <div className="mt-1.5 truncate rounded bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-600">
+        <div className="mt-1.5 truncate rounded bg-slate-950/80 px-2 py-1 font-mono text-[11px] text-slate-300">
           {summary}
         </div>
       </div>
@@ -114,7 +114,7 @@ function CircuitDagNode({
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-blue-600"
+        className="h-2.5! w-2.5! border-2! border-slate-900! bg-blue-500!"
       />
     </div>
   );
@@ -164,13 +164,13 @@ const INITIAL_EDGES: Edge[] = [
     source: "loop-node",
     target: "body-node",
     animated: true,
-    style: { stroke: "#7c3aed", strokeWidth: 1.75 },
+    style: { stroke: "#8b5cf6", strokeWidth: 1.75 },
   },
 ];
 
 function WorkflowEditorFallback() {
   return (
-    <div className="h-[calc(100vh-8.5rem)] animate-pulse rounded-xl border border-slate-200/90 bg-white" />
+    <div className="h-[calc(100vh-8.5rem)] animate-pulse rounded-xl border border-slate-800 bg-slate-900" />
   );
 }
 
@@ -226,9 +226,7 @@ function WorkflowEditorContent() {
           })),
         );
       })
-      .catch(() => {
-        // Keep seeded local DAG when API server is offline
-      })
+      .catch(() => {})
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -392,21 +390,20 @@ function WorkflowEditorContent() {
   const isDrawerVisible = drawerOpen && Boolean(selectedNode);
 
   return (
-    <div className="flex h-[calc(100vh-8.5rem)] min-h-[520px] flex-col gap-3">
-      {/* Compact Top Canvas Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 shadow-2xs">
+    <div className="flex h-[calc(100vh-8.5rem)] min-h-130 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-800 bg-slate-900 px-3.5 py-2 shadow-xs">
         <div className="flex items-center gap-2.5">
           <Link
             href="/workflows"
-            className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
           >
             ← Workflows
           </Link>
-          <div className="h-4 w-px bg-slate-200" />
-          <h1 className="font-mono text-xs font-semibold text-slate-900 sm:text-sm">
+          <div className="h-4 w-px bg-slate-800" />
+          <h1 className="font-mono text-xs font-semibold text-slate-100 sm:text-sm">
             {workflowId}
           </h1>
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
             {loading
               ? "syncing…"
               : `${nodes.length} nodes · ${edges.length} edges`}
@@ -417,30 +414,30 @@ function WorkflowEditorContent() {
           <button
             type="button"
             onClick={() => addNode("loop")}
-            className="rounded-md border border-violet-200 bg-violet-50/70 px-2.5 py-1 text-xs font-medium text-violet-800 hover:bg-violet-100/80"
+            className="rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-300 hover:bg-violet-500/20"
           >
             + Loop
           </button>
           <button
             type="button"
             onClick={() => addNode("condition")}
-            className="rounded-md border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100/80"
+            className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
           >
             + Condition
           </button>
           <button
             type="button"
             onClick={() => addNode("http_request")}
-            className="rounded-md border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100/80"
+            className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
           >
             + HTTP
           </button>
-          <div className="mx-1 h-4 w-px bg-slate-200" />
+          <div className="mx-1 h-4 w-px bg-slate-800" />
           <button
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="rounded-md bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-2xs hover:bg-blue-700 disabled:opacity-50"
+            className="rounded-md bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-blue-500 disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save Definition"}
           </button>
@@ -448,21 +445,21 @@ function WorkflowEditorContent() {
       </div>
 
       {saveNotice && (
-        <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/90 px-3.5 py-1.5 text-xs text-emerald-900">
+        <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs text-emerald-300">
           <span>{saveNotice}</span>
           <button
             type="button"
             onClick={() => setSaveNotice(null)}
-            className="font-medium text-emerald-700 underline hover:text-emerald-950"
+            className="font-medium text-emerald-200 underline hover:text-white"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Full-Screen Canvas Container with Right-Side Vertical Drawer */}
-      <div className="relative flex-1 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+      <div className="relative flex-1 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-xs">
         <ReactFlow
+          forceColorMode="dark"
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
@@ -473,24 +470,28 @@ function WorkflowEditorContent() {
           onPaneClick={closeDrawer}
           fitView
         >
-          <Background color="#cbd5e1" gap={20} size={1} />
+          <Background color="#fbbf24" gap={20} size={1} />
           <Controls />
-          <MiniMap zoomable pannable />
+          <MiniMap
+            zoomable
+            pannable
+            maskColor="rgba(9, 13, 22, 0.7)"
+            className="bg-slate-900! border-slate-800!"
+          />
         </ReactFlow>
 
         {!isDrawerVisible && (
           <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2">
-            <div className="rounded-full border border-slate-200/90 bg-white/95 px-3 py-1 text-[11px] text-slate-500 shadow-xs backdrop-blur-xs">
+            <div className="rounded-full border border-slate-800 bg-slate-900/90 px-3 py-1 text-[11px] text-slate-400 shadow-md backdrop-blur-xs">
               Click any node to slide in the vertical inspector · Press{" "}
-              <span className="font-mono text-slate-700">Esc</span> to close
+              <span className="font-mono text-slate-200">Esc</span> to close
             </div>
           </div>
         )}
 
-        {/* Right-Side Vertical Node Inspector Drawer */}
         <aside
           aria-hidden={!isDrawerVisible}
-          className={`absolute inset-y-0 right-0 z-20 flex w-full max-w-md flex-col justify-between overflow-y-auto border-l border-slate-200 bg-white p-4 shadow-2xl transition-transform duration-300 ease-out sm:p-5 ${
+          className={`absolute inset-y-0 right-0 z-20 flex w-full max-w-md flex-col justify-between overflow-y-auto border-l border-slate-800 bg-slate-900 p-4 shadow-2xl transition-transform duration-300 ease-out sm:p-5 ${
             isDrawerVisible
               ? "translate-x-0"
               : "pointer-events-none translate-x-full"
@@ -499,17 +500,17 @@ function WorkflowEditorContent() {
           {selectedNode && (
             <div className="flex h-full flex-col justify-between gap-5">
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
                     <span
                       className={`h-2.5 w-2.5 rounded-full ${
                         NODE_META[selectedNode.data.nodeType].accent
                       }`}
                     />
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                       Node Inspector
                     </h2>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
+                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
                       {selectedNode.id}
                     </span>
                   </div>
@@ -517,36 +518,36 @@ function WorkflowEditorContent() {
                   <button
                     type="button"
                     onClick={closeDrawer}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                    className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
                   >
                     Close →
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-400">
                   <span>Node Kind</span>
-                  <span className="font-mono font-semibold text-slate-700">
+                  <span className="font-mono font-semibold text-slate-200">
                     {selectedNode.data.nodeType}
                   </span>
                 </div>
 
                 <div className="space-y-3.5 text-xs">
                   <label className="block">
-                    <span className="font-medium text-slate-700">
+                    <span className="font-medium text-slate-300">
                       Display Label
                     </span>
                     <input
                       type="text"
                       value={selectedNode.data.label}
                       onChange={(e) => updateSelectedLabel(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100 focus:border-blue-500 focus:outline-none"
                     />
                   </label>
 
                   {selectedNode.data.nodeType === "loop" && (
                     <>
                       <label className="block">
-                        <span className="font-medium text-slate-700">
+                        <span className="font-medium text-slate-300">
                           Items JSONPath (`itemsPath`)
                         </span>
                         <input
@@ -557,12 +558,12 @@ function WorkflowEditorContent() {
                           onChange={(e) =>
                             updateSelectedConfig("itemsPath", e.target.value)
                           }
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 font-mono text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100 focus:border-blue-500 focus:outline-none"
                         />
                       </label>
 
                       <label className="block">
-                        <span className="font-medium text-slate-700">
+                        <span className="font-medium text-slate-300">
                           Batch Size (`batchSize`)
                         </span>
                         <input
@@ -577,7 +578,7 @@ function WorkflowEditorContent() {
                               Math.max(1, Number(e.target.value) || 1),
                             )
                           }
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 font-mono text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100 focus:border-blue-500 focus:outline-none"
                         />
                       </label>
                     </>
@@ -585,7 +586,7 @@ function WorkflowEditorContent() {
 
                   {selectedNode.data.nodeType === "condition" && (
                     <label className="block">
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-slate-300">
                         Branch Expression
                       </span>
                       <input
@@ -596,7 +597,7 @@ function WorkflowEditorContent() {
                         onChange={(e) =>
                           updateSelectedConfig("expression", e.target.value)
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 font-mono text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100 focus:border-blue-500 focus:outline-none"
                       />
                     </label>
                   )}
@@ -604,7 +605,7 @@ function WorkflowEditorContent() {
                   {selectedNode.data.nodeType === "http_request" && (
                     <>
                       <label className="block">
-                        <span className="font-medium text-slate-700">
+                        <span className="font-medium text-slate-300">
                           HTTP Method
                         </span>
                         <select
@@ -614,7 +615,7 @@ function WorkflowEditorContent() {
                           onChange={(e) =>
                             updateSelectedConfig("method", e.target.value)
                           }
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 font-mono text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100 focus:border-blue-500 focus:outline-none"
                         >
                           <option value="GET">GET</option>
                           <option value="POST">POST</option>
@@ -624,7 +625,7 @@ function WorkflowEditorContent() {
                       </label>
 
                       <label className="block">
-                        <span className="font-medium text-slate-700">
+                        <span className="font-medium text-slate-300">
                           Endpoint URL
                         </span>
                         <input
@@ -633,17 +634,17 @@ function WorkflowEditorContent() {
                           onChange={(e) =>
                             updateSelectedConfig("url", e.target.value)
                           }
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 font-mono text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100 focus:border-blue-500 focus:outline-none"
                         />
                       </label>
                     </>
                   )}
 
                   <div>
-                    <div className="mb-1 text-[11px] font-medium text-slate-500">
+                    <div className="mb-1 text-[11px] font-medium text-slate-400">
                       Serialized Config Preview
                     </div>
-                    <pre className="max-h-52 overflow-auto rounded-lg border border-slate-200/80 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-700">
+                    <pre className="max-h-52 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-300">
                       {JSON.stringify(selectedNode.data.config, null, 2)}
                     </pre>
                   </div>
@@ -654,7 +655,7 @@ function WorkflowEditorContent() {
                 <button
                   type="button"
                   onClick={removeSelectedNode}
-                  className="w-full rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100"
+                  className="w-full rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
                 >
                   Remove Node
                 </button>
