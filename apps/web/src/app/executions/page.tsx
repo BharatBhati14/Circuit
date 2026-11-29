@@ -1,23 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  executionsApi,
+  type ExecutionStatus,
+  type ExecutionSummary,
+} from "@/lib/api";
 
-type ExecutionStatus = "RUNNING" | "COMPLETED" | "FAILED";
-
-interface ExecutionRunSummary {
-  executionId: string;
-  workflowId: string;
-  workflowName: string;
-  workflowVersion: number;
-  status: ExecutionStatus;
-  durationMs: number;
-  stepsCompleted: number;
-  totalSteps: number;
-  startedAt: string;
-}
-
-const INITIAL_EXECUTIONS: ExecutionRunSummary[] = [
+const FALLBACK_EXECUTIONS: ExecutionSummary[] = [
   {
     executionId: "exec-loop-1",
     workflowId: "wf-user-batch-sync",
@@ -54,11 +45,36 @@ function statusBadge(status: ExecutionStatus): string {
 }
 
 export default function ExecutionsPage() {
-  const [executions] = useState<ExecutionRunSummary[]>(INITIAL_EXECUTIONS);
+  const [executions, setExecutions] =
+    useState<ExecutionSummary[]>(FALLBACK_EXECUTIONS);
   const [statusFilter, setStatusFilter] = useState<"ALL" | ExecutionStatus>(
     "ALL",
   );
   const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    executionsApi
+      .list()
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data) && data.length > 0) {
+          setExecutions(data);
+        }
+      })
+      .catch(() => {
+        // Keep local fallback executions when API server is offline
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     return executions.filter((item) => {
@@ -73,6 +89,16 @@ export default function ExecutionsPage() {
       return matchesStatus && matchesQuery;
     });
   }, [executions, statusFilter, query]);
+
+  const completedCount = executions.filter(
+    (e) => e.status === "COMPLETED",
+  ).length;
+  const failedCount = executions.filter((e) => e.status === "FAILED").length;
+  const avgDurationMs = useMemo(() => {
+    if (executions.length === 0) return 0;
+    const sum = executions.reduce((acc, item) => acc + item.durationMs, 0);
+    return Math.round(sum / executions.length);
+  }, [executions]);
 
   return (
     <div className="space-y-6">
@@ -93,6 +119,29 @@ export default function ExecutionsPage() {
         >
           ← Back to Workflows
         </Link>
+      </div>
+
+      <div className="grid grid-cols-3 divide-x divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+        <div className="px-5 py-3.5">
+          <div className="text-xs font-medium text-slate-500">Completed</div>
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-700">
+            {completedCount}
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xs font-medium text-slate-500">Failed</div>
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-rose-700">
+            {failedCount}
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xs font-medium text-slate-500">
+            Avg. Duration
+          </div>
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-900">
+            {avgDurationMs} ms
+          </div>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
@@ -137,55 +186,75 @@ export default function ExecutionsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70">
-              {filtered.map((item) => (
-                <tr
-                  key={item.executionId}
-                  className="transition-colors hover:bg-slate-50/70"
-                >
-                  <td className="px-4 py-3 font-mono text-xs font-medium text-slate-900">
-                    <Link
-                      href={`/executions/${item.executionId}`}
-                      className="hover:text-blue-600 hover:underline"
-                    >
-                      {item.executionId}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-xs font-medium text-slate-900">
-                      {item.workflowName}
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-400">
-                      {item.workflowId} · v{item.workflowVersion}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${statusBadge(
-                        item.status,
-                      )}`}
-                    >
-                      {item.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600">
-                    {item.stepsCompleted}/{item.totalSteps}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600">
-                    {item.durationMs} ms
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-500">
-                    {item.startedAt}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/executions/${item.executionId}`}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
-                    >
-                      Inspect
-                    </Link>
+              {loading && filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-4 py-8 text-center text-xs text-slate-500"
+                  >
+                    Loading executions...
                   </td>
                 </tr>
-              ))}
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-4 py-8 text-center text-xs text-slate-500"
+                  >
+                    No executions match your current filter.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((item) => (
+                  <tr
+                    key={item.executionId}
+                    className="transition-colors hover:bg-slate-50/70"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-medium text-slate-900">
+                      <Link
+                        href={`/executions/${item.executionId}`}
+                        className="hover:text-blue-600 hover:underline"
+                      >
+                        {item.executionId}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="text-xs font-medium text-slate-900">
+                        {item.workflowName}
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-400">
+                        {item.workflowId} · v{item.workflowVersion}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${statusBadge(
+                          item.status,
+                        )}`}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600">
+                      {item.stepsCompleted}/{item.totalSteps}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600">
+                      {item.durationMs} ms
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      {item.startedAt}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        href={`/executions/${item.executionId}`}
+                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                      >
+                        Inspect
+                      </Link>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

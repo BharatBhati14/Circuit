@@ -1,35 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import {
+  executionsApi,
+  type ExecutionDetail,
+  type ExecutionStatus,
+  type NodeRunStatus,
+} from "@/lib/api";
 
-type NodeRunStatus = "SUCCESS" | "FAILED" | "SKIPPED";
-type ExecutionStatus = "RUNNING" | "COMPLETED" | "FAILED";
-
-interface NodeStepRecord {
-  nodeId: string;
-  label: string;
-  nodeType: "manual_trigger" | "loop" | "condition" | "http_request";
-  status: NodeRunStatus;
-  durationMs: number;
-  startedAt: string;
-  finishedAt: string;
-  output: unknown;
-  error?: string;
-}
-
-interface ExecutionDetail {
-  executionId: string;
-  workflowId: string;
-  workflowName: string;
-  workflowVersion: number;
-  status: ExecutionStatus;
-  totalDurationMs: number;
-  steps: NodeStepRecord[];
-}
-
-const SAMPLE_EXECUTION: ExecutionDetail = {
+const FALLBACK_EXECUTION: ExecutionDetail = {
   executionId: "exec-loop-1",
   workflowId: "wf-user-batch-sync",
   workflowName: "User Batch Provisioning",
@@ -95,23 +76,66 @@ function latencyBarColor(status: NodeRunStatus): string {
   }
 }
 
-export default function ExecutionInspectorPage() {
+function ExecutionInspectorFallback() {
+  return (
+    <div className="space-y-6">
+      <div className="h-24 animate-pulse rounded-xl border border-slate-200/90 bg-white p-5" />
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <div className="h-80 animate-pulse rounded-xl border border-slate-200/90 bg-white p-4" />
+        <div className="h-80 animate-pulse rounded-xl border border-slate-200/90 bg-white p-4" />
+      </div>
+    </div>
+  );
+}
+
+function ExecutionInspectorContent() {
   const params = useParams<{ id: string }>();
-  const executionId = params?.id ?? SAMPLE_EXECUTION.executionId;
+  const executionId = params?.id ?? FALLBACK_EXECUTION.executionId;
 
-  // Replace with GET /api/executions/:id
-  const execution: ExecutionDetail = {
-    ...SAMPLE_EXECUTION,
+  const [execution, setExecution] = useState<ExecutionDetail>({
+    ...FALLBACK_EXECUTION,
     executionId,
-  };
-
+  });
+  const [loading, setLoading] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string>(
-    execution.steps[2]?.nodeId ?? execution.steps[0]?.nodeId ?? "",
+    FALLBACK_EXECUTION.steps[2]?.nodeId ??
+      FALLBACK_EXECUTION.steps[0]?.nodeId ??
+      "",
   );
   const [statusFilter, setStatusFilter] = useState<"ALL" | NodeRunStatus>(
     "ALL",
   );
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setExecution((prev) => ({ ...prev, executionId }));
+
+    executionsApi
+      .getById(executionId)
+      .then((data) => {
+        if (!active) return;
+        setExecution(data);
+        if (data.steps.length > 0) {
+          setSelectedNodeId((current) =>
+            data.steps.some((s) => s.nodeId === current)
+              ? current
+              : data.steps[0].nodeId,
+          );
+        }
+      })
+      .catch(() => {
+        // Keep local fallback execution detail when API server is offline
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [executionId]);
 
   const maxDurationMs = useMemo(() => {
     const peak = Math.max(...execution.steps.map((s) => s.durationMs), 1);
@@ -152,15 +176,14 @@ export default function ExecutionInspectorPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              href="/workflows"
+              href="/executions"
               className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
             >
-              ← Workflows
+              ← Executions
             </Link>
             <h1 className="font-mono text-base font-semibold text-slate-900">
               {execution.executionId}
@@ -173,6 +196,11 @@ export default function ExecutionInspectorPage() {
               <span className="h-1.5 w-1.5 rounded-full bg-current opacity-75" />
               {execution.status}
             </span>
+            {loading && (
+              <span className="font-mono text-[11px] text-slate-400">
+                syncing…
+              </span>
+            )}
           </div>
 
           <p className="text-xs text-slate-500">
@@ -198,16 +226,12 @@ export default function ExecutionInspectorPage() {
         </Link>
       </div>
 
-      {/* Timeline + Payload Drawer */}
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        {/* Step Timeline with Relative Latency Bars */}
         <section className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-            <div>
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Execution &amp; Latency Waterfall
-              </h2>
-            </div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Execution &amp; Latency Waterfall
+            </h2>
 
             <div className="flex items-center gap-1 rounded-lg bg-slate-100/80 p-0.5">
               {(["ALL", "SUCCESS", "FAILED", "SKIPPED"] as const).map((tab) => (
@@ -228,85 +252,90 @@ export default function ExecutionInspectorPage() {
           </div>
 
           <div className="mt-3 space-y-2">
-            {visibleSteps.map((step, index) => {
-              const isSelected = selectedStep?.nodeId === step.nodeId;
-              const widthPct = Math.max(
-                4,
-                Math.min(
-                  100,
-                  Math.round((step.durationMs / maxDurationMs) * 100),
-                ),
-              );
+            {visibleSteps.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                No steps match the {statusFilter} filter.
+              </div>
+            ) : (
+              visibleSteps.map((step, index) => {
+                const isSelected = selectedStep?.nodeId === step.nodeId;
+                const widthPct = Math.max(
+                  4,
+                  Math.min(
+                    100,
+                    Math.round((step.durationMs / maxDurationMs) * 100),
+                  ),
+                );
 
-              return (
-                <button
-                  key={step.nodeId}
-                  type="button"
-                  onClick={() => {
-                    setSelectedNodeId(step.nodeId);
-                    setCopied(false);
-                  }}
-                  className={`w-full rounded-lg border p-3 text-left transition ${
-                    isSelected
-                      ? "border-blue-400 bg-blue-50/40 ring-1 ring-blue-500/15"
-                      : "border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
-                        {index + 1}
-                      </span>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-900">
-                            {step.label}
-                          </span>
-                          <span className="font-mono text-[11px] text-slate-400">
-                            {step.nodeId}
-                          </span>
+                return (
+                  <button
+                    key={step.nodeId}
+                    type="button"
+                    onClick={() => {
+                      setSelectedNodeId(step.nodeId);
+                      setCopied(false);
+                    }}
+                    className={`w-full rounded-lg border p-3 text-left transition ${
+                      isSelected
+                        ? "border-blue-400 bg-blue-50/40 ring-1 ring-blue-500/15"
+                        : "border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
+                          {index + 1}
+                        </span>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-900">
+                              {step.label}
+                            </span>
+                            <span className="font-mono text-[11px] text-slate-400">
+                              {step.nodeId}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[11px] text-slate-500">
+                            {step.nodeType} · {step.startedAt} →{" "}
+                            {step.finishedAt}
+                          </div>
                         </div>
-                        <div className="font-mono text-[11px] text-slate-500">
-                          {step.nodeType} · {step.startedAt} → {step.finishedAt}
-                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-xs tabular-nums text-slate-600">
+                          {step.durationMs} ms
+                        </span>
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusStyle(
+                            step.status,
+                          )}`}
+                        >
+                          {step.status}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-xs tabular-nums text-slate-600">
-                        {step.durationMs} ms
-                      </span>
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusStyle(
-                          step.status,
-                        )}`}
-                      >
-                        {step.status}
+                    <div className="mt-2.5 flex items-center gap-2.5">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          style={{ width: `${widthPct}%` }}
+                          className={`h-full rounded-full transition-all ${latencyBarColor(
+                            step.status,
+                          )}`}
+                        />
+                      </div>
+                      <span className="w-9 text-right font-mono text-[10px] tabular-nums text-slate-400">
+                        {widthPct}%
                       </span>
                     </div>
-                  </div>
-
-                  {/* Relative Latency Bar */}
-                  <div className="mt-2.5 flex items-center gap-2.5">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        style={{ width: `${widthPct}%` }}
-                        className={`h-full rounded-full transition-all ${latencyBarColor(
-                          step.status,
-                        )}`}
-                      />
-                    </div>
-                    <span className="w-9 text-right font-mono text-[10px] tabular-nums text-slate-400">
-                      {widthPct}%
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })
+            )}
           </div>
         </section>
 
-        {/* Output Payload Inspector */}
         <aside className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -353,5 +382,13 @@ export default function ExecutionInspectorPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+export default function ExecutionInspectorPage() {
+  return (
+    <Suspense fallback={<ExecutionInspectorFallback />}>
+      <ExecutionInspectorContent />
+    </Suspense>
   );
 }

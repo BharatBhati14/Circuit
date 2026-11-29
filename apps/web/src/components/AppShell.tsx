@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,9 +9,71 @@ const NAV_ITEMS = [
   { label: "Executions", href: "/executions", badge: "Logs" },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function SidebarNav() {
   const pathname = usePathname();
 
+  return (
+    <div className="px-3 py-4">
+      <div className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        Orchestration
+      </div>
+      <nav className="space-y-0.5">
+        {NAV_ITEMS.map((item) => {
+          const isActive =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`group flex items-center justify-between rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? "bg-blue-50/80 text-blue-700"
+                  : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+              }`}
+            >
+              <span>{item.label}</span>
+              <span
+                className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                  isActive
+                    ? "bg-blue-100/80 text-blue-700"
+                    : "bg-slate-100 text-slate-500 group-hover:bg-white"
+                }`}
+              >
+                {item.badge}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
+function SidebarNavFallback() {
+  return (
+    <div className="px-3 py-4">
+      <div className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        Orchestration
+      </div>
+      <nav className="space-y-0.5">
+        {NAV_ITEMS.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="group flex items-center justify-between rounded-md px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100/80 hover:text-slate-900"
+          >
+            <span>{item.label}</span>
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 group-hover:bg-white">
+              {item.badge}
+            </span>
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[#f8fafc] text-slate-900">
       <aside className="hidden w-56 shrink-0 flex-col border-r border-slate-200/90 bg-white lg:flex">
@@ -28,39 +91,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </div>
 
-        <div className="px-3 py-4">
-          <div className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Orchestration
-          </div>
-          <nav className="space-y-0.5">
-            {NAV_ITEMS.map((item) => {
-              const isActive =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`group flex items-center justify-between rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-blue-50/80 text-blue-700"
-                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
-                      isActive
-                        ? "bg-blue-100/80 text-blue-700"
-                        : "bg-slate-100 text-slate-500 group-hover:bg-white"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+        <Suspense fallback={<SidebarNavFallback />}>
+          <SidebarNav />
+        </Suspense>
 
         <div className="mt-auto border-t border-slate-200/80 p-3.5">
           <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-2.5">
@@ -72,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </div>
             <p className="mt-1 font-mono text-[11px] text-slate-500">
-              DAG • Branch • Loop
+              DAG · Branch · Loop
             </p>
           </div>
         </div>
