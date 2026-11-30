@@ -117,12 +117,12 @@ export default function WorkflowsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-800/80 pb-5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
             Workflows
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-400">
             Author directed acyclic graphs, configure loop contexts, and trigger
             runs.
           </p>
@@ -131,49 +131,49 @@ export default function WorkflowsPage() {
         <div className="flex items-center gap-2.5">
           <Link
             href="/workflows/wf-new-draft"
-            className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"
+            className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-500"
           >
             + Create Workflow
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 divide-x divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+      <div className="grid grid-cols-3 divide-x divide-slate-800/80 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
         <div className="px-5 py-3.5">
-          <div className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-slate-400">
             Total Definitions
           </div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-900">
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-100">
             {workflows.length}
           </div>
         </div>
         <div className="px-5 py-3.5">
-          <div className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-slate-400">
             Published &amp; Active
           </div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-700">
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-400">
             {activeCount}
           </div>
         </div>
         <div className="px-5 py-3.5">
-          <div className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-slate-400">
             Orchestrated Nodes
           </div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-900">
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-100">
             {totalNodes}
           </div>
         </div>
       </div>
 
       {recentRun && (
-        <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/80 px-4 py-2.5 text-xs text-blue-900">
+        <div className="flex items-center justify-between rounded-lg border border-blue-500/30 bg-blue-500/10 px-4 py-2.5 text-xs text-blue-200">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-blue-600" />
+            <span className="h-2 w-2 rounded-full bg-blue-400" />
             <span>
               Dispatched execution{" "}
               <Link
                 href={`/executions/${recentRun.executionId}`}
-                className="font-mono font-semibold underline hover:text-blue-700"
+                className="font-mono font-semibold text-blue-300 underline hover:text-white"
               >
                 {recentRun.executionId}
               </Link>{" "}
@@ -183,16 +183,16 @@ export default function WorkflowsPage() {
           <button
             type="button"
             onClick={() => setRecentRun(null)}
-            className="font-medium text-blue-700 hover:text-blue-950"
+            className="font-medium text-blue-300 hover:text-white"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-        <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 px-4 py-3 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100/80 p-0.5">
+      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-xs">
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-800 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-1 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-inset ring-slate-800">
             {(["ALL", "ACTIVE", "DRAFT"] as const).map((tab) => (
               <button
                 key={tab}
@@ -200,8 +200,8 @@ export default function WorkflowsPage() {
                 onClick={() => setStatusFilter(tab)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                   statusFilter === tab
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-slate-800 text-slate-100 shadow-2xs"
+                    : "text-slate-400 hover:text-slate-200"
                 }`}
               >
                 {tab === "ALL" ? "All" : tab === "ACTIVE" ? "Active" : "Drafts"}
@@ -214,13 +214,13 @@ export default function WorkflowsPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter by name or ID..."
-            className="w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none sm:w-64"
+            className="w-full rounded-lg border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none sm:w-64"
           />
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200/80 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-800 bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="px-4 py-2.5">Definition</th>
                 <th className="px-4 py-2.5">Capabilities</th>
@@ -230,7 +230,7 @@ export default function WorkflowsPage() {
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70">
+            <tbody className="divide-y divide-slate-800/70">
               {loading && filteredWorkflows.length === 0 ? (
                 <tr>
                   <td
@@ -255,21 +255,21 @@ export default function WorkflowsPage() {
                   return (
                     <tr
                       key={wf.id}
-                      className="group transition-colors hover:bg-slate-50/70"
+                      className="group transition-colors hover:bg-slate-800/40"
                     >
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/workflows/${wf.id}`}
-                            className="font-medium text-slate-900 group-hover:text-blue-600"
+                            className="font-medium text-slate-100 group-hover:text-blue-400"
                           >
                             {wf.name}
                           </Link>
-                          <span className="font-mono text-[11px] text-slate-400">
+                          <span className="font-mono text-[11px] text-slate-500">
                             {wf.id}
                           </span>
                         </div>
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="mt-0.5 text-xs text-slate-400">
                           {wf.description}
                         </p>
                       </td>
@@ -279,7 +279,7 @@ export default function WorkflowsPage() {
                           {wf.capabilities.map((cap) => (
                             <span
                               key={cap}
-                              className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600"
+                              className="rounded border border-slate-700/80 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-300"
                             >
                               {cap}
                             </span>
@@ -291,14 +291,14 @@ export default function WorkflowsPage() {
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                             wf.status === "ACTIVE"
-                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20"
-                              : "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20"
+                              ? "bg-emerald-500/10 text-emerald-400 ring-1 ring-inset ring-emerald-500/30"
+                              : "bg-slate-800 text-slate-300 ring-1 ring-inset ring-slate-700"
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
                               wf.status === "ACTIVE"
-                                ? "bg-emerald-500"
+                                ? "bg-emerald-400"
                                 : "bg-slate-400"
                             }`}
                           />
@@ -306,15 +306,15 @@ export default function WorkflowsPage() {
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-slate-600">
+                      <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-slate-400">
                         v{wf.version} · {wf.nodeCount}n
                       </td>
 
-                      <td className="px-4 py-3.5 text-xs text-slate-500">
+                      <td className="px-4 py-3.5 text-xs text-slate-400">
                         {wf.lastRunId ? (
                           <Link
                             href={`/executions/${wf.lastRunId}`}
-                            className="font-mono text-slate-700 underline decoration-slate-300 hover:text-blue-600"
+                            className="font-mono text-slate-300 underline decoration-slate-600 hover:text-blue-400"
                           >
                             {wf.lastRunAt}
                           </Link>
@@ -327,7 +327,7 @@ export default function WorkflowsPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             href={`/workflows/${wf.id}`}
-                            className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                            className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-700"
                           >
                             Canvas
                           </Link>
@@ -335,7 +335,7 @@ export default function WorkflowsPage() {
                             type="button"
                             disabled={isRunning}
                             onClick={() => handleRunNow(wf.id)}
-                            className="rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-50"
+                            className="rounded-md bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-500 disabled:opacity-50"
                           >
                             {isRunning ? "Running…" : "Trigger"}
                           </button>

@@ -36,11 +36,11 @@ const FALLBACK_EXECUTIONS: ExecutionSummary[] = [
 function statusBadge(status: ExecutionStatus): string {
   switch (status) {
     case "COMPLETED":
-      return "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20";
+      return "bg-emerald-500/10 text-emerald-400 ring-1 ring-inset ring-emerald-500/30";
     case "FAILED":
-      return "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20";
+      return "bg-rose-500/10 text-rose-400 ring-1 ring-inset ring-rose-500/30";
     case "RUNNING":
-      return "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20";
+      return "bg-blue-500/10 text-blue-400 ring-1 ring-inset ring-blue-500/30";
   }
 }
 
@@ -102,12 +102,12 @@ export default function ExecutionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-800/80 pb-5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
             Executions
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-400">
             Inspect workflow run status, step waterfalls, and node output
             payloads.
           </p>
@@ -115,38 +115,38 @@ export default function ExecutionsPage() {
 
         <Link
           href="/workflows"
-          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
         >
           ← Back to Workflows
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 divide-x divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+      <div className="grid grid-cols-3 divide-x divide-slate-800/80 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
         <div className="px-5 py-3.5">
-          <div className="text-xs font-medium text-slate-500">Completed</div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-700">
+          <div className="text-xs font-medium text-slate-400">Completed</div>
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-400">
             {completedCount}
           </div>
         </div>
         <div className="px-5 py-3.5">
-          <div className="text-xs font-medium text-slate-500">Failed</div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-rose-700">
+          <div className="text-xs font-medium text-slate-400">Failed</div>
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-rose-400">
             {failedCount}
           </div>
         </div>
         <div className="px-5 py-3.5">
-          <div className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-slate-400">
             Avg. Duration
           </div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-900">
+          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-100">
             {avgDurationMs} ms
           </div>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-        <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 px-4 py-3 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100/80 p-0.5">
+      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-xs">
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-800 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-1 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-inset ring-slate-800">
             {(["ALL", "COMPLETED", "FAILED", "RUNNING"] as const).map((tab) => (
               <button
                 key={tab}
@@ -154,8 +154,8 @@ export default function ExecutionsPage() {
                 onClick={() => setStatusFilter(tab)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                   statusFilter === tab
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-slate-800 text-slate-100 shadow-2xs"
+                    : "text-slate-400 hover:text-slate-200"
                 }`}
               >
                 {tab === "ALL" ? "All" : tab}
@@ -168,13 +168,13 @@ export default function ExecutionsPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search execution or workflow..."
-            className="w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none sm:w-64"
+            className="w-full rounded-lg border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none sm:w-64"
           />
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200/80 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-800 bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="px-4 py-2.5">Execution ID</th>
                 <th className="px-4 py-2.5">Workflow</th>
@@ -185,7 +185,7 @@ export default function ExecutionsPage() {
                 <th className="px-4 py-2.5 text-right">Inspector</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70">
+            <tbody className="divide-y divide-slate-800/70">
               {loading && filtered.length === 0 ? (
                 <tr>
                   <td
@@ -208,21 +208,21 @@ export default function ExecutionsPage() {
                 filtered.map((item) => (
                   <tr
                     key={item.executionId}
-                    className="transition-colors hover:bg-slate-50/70"
+                    className="transition-colors hover:bg-slate-800/40"
                   >
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-slate-900">
+                    <td className="px-4 py-3 font-mono text-xs font-medium text-slate-100">
                       <Link
                         href={`/executions/${item.executionId}`}
-                        className="hover:text-blue-600 hover:underline"
+                        className="hover:text-blue-400 hover:underline"
                       >
                         {item.executionId}
                       </Link>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="text-xs font-medium text-slate-900">
+                      <div className="text-xs font-medium text-slate-100">
                         {item.workflowName}
                       </div>
-                      <div className="font-mono text-[11px] text-slate-400">
+                      <div className="font-mono text-[11px] text-slate-500">
                         {item.workflowId} · v{item.workflowVersion}
                       </div>
                     </td>
@@ -235,19 +235,19 @@ export default function ExecutionsPage() {
                         {item.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600">
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-400">
                       {item.stepsCompleted}/{item.totalSteps}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600">
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-400">
                       {item.durationMs} ms
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-slate-400">
                       {item.startedAt}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/executions/${item.executionId}`}
-                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                        className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-700"
                       >
                         Inspect
                       </Link>

@@ -55,34 +55,34 @@ function statusStyle(status: NodeRunStatus | ExecutionStatus): string {
   switch (status) {
     case "SUCCESS":
     case "COMPLETED":
-      return "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20";
+      return "bg-emerald-500/10 text-emerald-400 ring-1 ring-inset ring-emerald-500/30";
     case "FAILED":
-      return "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20";
+      return "bg-rose-500/10 text-rose-400 ring-1 ring-inset ring-rose-500/30";
     case "SKIPPED":
-      return "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20";
+      return "bg-slate-800 text-slate-300 ring-1 ring-inset ring-slate-700";
     case "RUNNING":
-      return "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20";
+      return "bg-blue-500/10 text-blue-400 ring-1 ring-inset ring-blue-500/30";
   }
 }
 
 function latencyBarColor(status: NodeRunStatus): string {
   switch (status) {
     case "SUCCESS":
-      return "bg-blue-600";
+      return "bg-blue-500";
     case "FAILED":
-      return "bg-rose-600";
+      return "bg-rose-500";
     case "SKIPPED":
-      return "bg-slate-300";
+      return "bg-slate-600";
   }
 }
 
 function ExecutionInspectorFallback() {
   return (
     <div className="space-y-6">
-      <div className="h-24 animate-pulse rounded-xl border border-slate-200/90 bg-white p-5" />
+      <div className="h-24 animate-pulse rounded-xl border border-slate-800 bg-slate-900 p-5" />
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <div className="h-80 animate-pulse rounded-xl border border-slate-200/90 bg-white p-4" />
-        <div className="h-80 animate-pulse rounded-xl border border-slate-200/90 bg-white p-4" />
+        <div className="h-80 animate-pulse rounded-xl border border-slate-800 bg-slate-900 p-4" />
+        <div className="h-80 animate-pulse rounded-xl border border-slate-800 bg-slate-900 p-4" />
       </div>
     </div>
   );
@@ -176,16 +176,16 @@ function ExecutionInspectorContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-xs">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/executions"
-              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
             >
               ← Executions
             </Link>
-            <h1 className="font-mono text-base font-semibold text-slate-900">
+            <h1 className="font-mono text-base font-semibold text-slate-100">
               {execution.executionId}
             </h1>
             <span
@@ -193,25 +193,25 @@ function ExecutionInspectorContent() {
                 execution.status,
               )}`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-current opacity-75" />
+              <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
               {execution.status}
             </span>
             {loading && (
-              <span className="font-mono text-[11px] text-slate-400">
+              <span className="font-mono text-[11px] text-slate-500">
                 syncing…
               </span>
             )}
           </div>
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-400">
             Workflow:{" "}
             <Link
               href={`/workflows/${execution.workflowId}`}
-              className="font-medium text-blue-600 hover:underline"
+              className="font-medium text-blue-400 hover:underline"
             >
               {execution.workflowName}
             </Link>{" "}
-            <span className="font-mono text-slate-400">
+            <span className="font-mono text-slate-500">
               (v{execution.workflowVersion} · {execution.totalDurationMs} ms
               total)
             </span>
@@ -220,20 +220,20 @@ function ExecutionInspectorContent() {
 
         <Link
           href={`/workflows/${execution.workflowId}`}
-          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
         >
           Inspect DAG
         </Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <section className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Execution &amp; Latency Waterfall
             </h2>
 
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100/80 p-0.5">
+            <div className="flex items-center gap-1 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-inset ring-slate-800">
               {(["ALL", "SUCCESS", "FAILED", "SKIPPED"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -241,8 +241,8 @@ function ExecutionInspectorContent() {
                   onClick={() => setStatusFilter(tab)}
                   className={`rounded-md px-2 py-1 text-[11px] font-medium transition ${
                     statusFilter === tab
-                      ? "bg-white text-slate-900 shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-slate-800 text-slate-100 shadow-2xs"
+                      : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
                   {tab === "ALL" ? "All" : tab}
@@ -253,7 +253,7 @@ function ExecutionInspectorContent() {
 
           <div className="mt-3 space-y-2">
             {visibleSteps.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+              <div className="rounded-lg border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">
                 No steps match the {statusFilter} filter.
               </div>
             ) : (
@@ -277,25 +277,25 @@ function ExecutionInspectorContent() {
                     }}
                     className={`w-full rounded-lg border p-3 text-left transition ${
                       isSelected
-                        ? "border-blue-400 bg-blue-50/40 ring-1 ring-blue-500/15"
-                        : "border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60"
+                        ? "border-blue-500/70 bg-blue-500/10 ring-1 ring-blue-500/20"
+                        : "border-slate-800 bg-slate-950/50 hover:border-slate-700 hover:bg-slate-800/50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-800 font-mono text-[11px] font-semibold tabular-nums text-slate-300">
                           {index + 1}
                         </span>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-900">
+                            <span className="text-xs font-semibold text-slate-100">
                               {step.label}
                             </span>
-                            <span className="font-mono text-[11px] text-slate-400">
+                            <span className="font-mono text-[11px] text-slate-500">
                               {step.nodeId}
                             </span>
                           </div>
-                          <div className="font-mono text-[11px] text-slate-500">
+                          <div className="font-mono text-[11px] text-slate-400">
                             {step.nodeType} · {step.startedAt} →{" "}
                             {step.finishedAt}
                           </div>
@@ -303,7 +303,7 @@ function ExecutionInspectorContent() {
                       </div>
 
                       <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-xs tabular-nums text-slate-600">
+                        <span className="font-mono text-xs tabular-nums text-slate-300">
                           {step.durationMs} ms
                         </span>
                         <span
@@ -317,7 +317,7 @@ function ExecutionInspectorContent() {
                     </div>
 
                     <div className="mt-2.5 flex items-center gap-2.5">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
                         <div
                           style={{ width: `${widthPct}%` }}
                           className={`h-full rounded-full transition-all ${latencyBarColor(
@@ -325,7 +325,7 @@ function ExecutionInspectorContent() {
                           )}`}
                         />
                       </div>
-                      <span className="w-9 text-right font-mono text-[10px] tabular-nums text-slate-400">
+                      <span className="w-9 text-right font-mono text-[10px] tabular-nums text-slate-500">
                         {widthPct}%
                       </span>
                     </div>
@@ -336,9 +336,9 @@ function ExecutionInspectorContent() {
           </div>
         </section>
 
-        <aside className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <aside className="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-xs">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Node Output Payload
             </h2>
 
@@ -346,7 +346,7 @@ function ExecutionInspectorContent() {
               <button
                 type="button"
                 onClick={handleCopyJson}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+                className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-700"
               >
                 {copied ? "Copied JSON" : "Copy JSON"}
               </button>
@@ -359,22 +359,22 @@ function ExecutionInspectorContent() {
             </p>
           ) : (
             <div className="mt-3 space-y-3">
-              <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                <span className="font-mono font-semibold text-slate-800">
+              <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs">
+                <span className="font-mono font-semibold text-slate-200">
                   {selectedStep.nodeId}
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-slate-500">
+                <span className="font-mono text-[11px] tabular-nums text-slate-400">
                   {selectedStep.durationMs} ms
                 </span>
               </div>
 
               {selectedStep.error && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 font-mono text-xs text-rose-800">
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 font-mono text-xs text-rose-300">
                   {selectedStep.error}
                 </div>
               )}
 
-              <pre className="max-h-105 overflow-auto rounded-lg border border-slate-200/80 bg-slate-50/80 p-3 font-mono text-[11px] leading-relaxed text-slate-800">
+              <pre className="max-h-[420px] overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-200">
                 {formattedOutput}
               </pre>
             </div>
