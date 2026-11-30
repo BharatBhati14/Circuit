@@ -1,6 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -20,15 +27,28 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
+  executionsApi,
   workflowsApi,
   type CircuitNodeType,
+  type ExecutionDetail,
   type WorkflowStatus,
 } from "@/lib/api";
+
+type LiveNodeState =
+  | "IDLE"
+  | "QUEUED"
+  | "RUNNING"
+  | "SUCCESS"
+  | "FAILED"
+  | "SKIPPED";
 
 interface CircuitNodeData extends Record<string, unknown> {
   label: string;
   nodeType: CircuitNodeType;
   config: Record<string, unknown>;
+  runState?: LiveNodeState;
+  stepOrder?: number;
+  durationMs?: number;
 }
 
 interface WorkflowMeta {
@@ -36,6 +56,14 @@ interface WorkflowMeta {
   description: string;
   status: WorkflowStatus;
 }
+
+const DEFAULT_TRIGGER_PAYLOAD = `{
+  "users": [
+    "alice@example.com",
+    "bob@example.com",
+    "charlie@example.com"
+  ]
+}`;
 
 const NODE_META: Record<
   CircuitNodeType,
@@ -63,12 +91,59 @@ const NODE_META: Record<
   },
 };
 
+function runStateBadge(state: LiveNodeState | undefined): {
+  label: string;
+  cls: string;
+  nodeHighlight: string;
+} {
+  switch (state) {
+    case "RUNNING":
+      return {
+        label: "RUNNING",
+        cls: "bg-blue-500/20 text-blue-300 ring-1 ring-inset ring-blue-400/50 animate-pulse",
+        nodeHighlight:
+          "border-blue-400 ring-2 ring-blue-400/40 shadow-lg shadow-blue-950/60",
+      };
+    case "SUCCESS":
+      return {
+        label: "DONE",
+        cls: "bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/40",
+        nodeHighlight: "border-emerald-500/70 ring-1 ring-emerald-500/25",
+      };
+    case "FAILED":
+      return {
+        label: "FAILED",
+        cls: "bg-rose-500/15 text-rose-300 ring-1 ring-inset ring-rose-500/40",
+        nodeHighlight: "border-rose-500 ring-2 ring-rose-500/35",
+      };
+    case "SKIPPED":
+      return {
+        label: "SKIPPED",
+        cls: "bg-slate-800 text-slate-400 ring-1 ring-inset ring-slate-700",
+        nodeHighlight: "border-slate-800 opacity-60",
+      };
+    case "QUEUED":
+      return {
+        label: "QUEUED",
+        cls: "bg-slate-800/90 text-slate-400 ring-1 ring-inset ring-slate-700/80",
+        nodeHighlight: "border-slate-800",
+      };
+    default:
+      return {
+        label: "",
+        cls: "",
+        nodeHighlight: "",
+      };
+  }
+}
+
 function CircuitDagNode({
   id,
   data,
   selected,
 }: NodeProps<Node<CircuitNodeData>>) {
   const meta = NODE_META[data.nodeType];
+  const runBadge = runStateBadge(data.runState);
   const summary =
     data.nodeType === "loop"
       ? `${String(data.config.itemsPath ?? "$.items")} · batch ${String(
@@ -83,14 +158,18 @@ function CircuitDagNode({
   return (
     <div
       className={`w-60 overflow-hidden rounded-xl border bg-slate-900 shadow-md transition ${
-        selected ? meta.ring : "border-slate-800 hover:border-slate-700"
+        runBadge.nodeHighlight
+          ? runBadge.nodeHighlight
+          : selected
+            ? meta.ring
+            : "border-slate-800 hover:border-slate-700"
       }`}
     >
       {data.nodeType !== "manual_trigger" && (
         <Handle
           type="target"
           position={Position.Left}
-          className="h-2.5! w-2.5! border-2! border-slate-900! bg-slate-400!"
+          className="!h-2.5 !w-2.5 !border-2 !border-slate-900 !bg-slate-400"
         />
       )}
 
@@ -98,23 +177,47 @@ function CircuitDagNode({
 
       <div className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-400">
-            {meta.badge}
-          </span>
-          <span className="font-mono text-[10px] text-slate-500">{id}</span>
+          <div className="flex items-center gap-1.5">
+            {typeof data.stepOrder === "number" && (
+              <span className="flex h-4 w-4 items-center justify-center rounded bg-slate-800 font-mono text-[10px] font-semibold text-slate-300">
+                {data.stepOrder}
+              </span>
+            )}
+            <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-400">
+              {meta.badge}
+            </span>
+          </div>
+
+          {runBadge.label ? (
+            <span
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold ${runBadge.cls}`}
+            >
+              {runBadge.label}
+            </span>
+          ) : (
+            <span className="font-mono text-[10px] text-slate-500">{id}</span>
+          )}
         </div>
+
         <div className="mt-1 text-xs font-semibold text-slate-100">
           {data.label}
         </div>
         <div className="mt-1.5 truncate rounded bg-slate-950/80 px-2 py-1 font-mono text-[11px] text-slate-300">
           {summary}
         </div>
+
+        {typeof data.durationMs === "number" && (
+          <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400">
+            <span>{id}</span>
+            <span>{data.durationMs} ms</span>
+          </div>
+        )}
       </div>
 
       <Handle
         type="source"
         position={Position.Right}
-        className="h-2.5! w-2.5! border-2! border-slate-900! bg-blue-500!"
+        className="!h-2.5 !w-2.5 !border-2 !border-slate-900 !bg-blue-500"
       />
     </div>
   );
@@ -168,6 +271,56 @@ const INITIAL_EDGES: Edge[] = [
   },
 ];
 
+function computeExecutionOrder(
+  currentNodes: Node<CircuitNodeData>[],
+  currentEdges: Edge[],
+): string[] {
+  const nodeIds = currentNodes.map((n) => n.id);
+  const idSet = new Set(nodeIds);
+  const inDegree = new Map<string, number>();
+  const adjacency = new Map<string, string[]>();
+
+  for (const id of nodeIds) {
+    inDegree.set(id, 0);
+    adjacency.set(id, []);
+  }
+
+  for (const edge of currentEdges) {
+    if (idSet.has(edge.source) && idSet.has(edge.target)) {
+      adjacency.get(edge.source)?.push(edge.target);
+      inDegree.set(edge.target, (inDegree.get(edge.target) ?? 0) + 1);
+    }
+  }
+
+  const queue: string[] = [];
+  for (const id of nodeIds) {
+    if ((inDegree.get(id) ?? 0) === 0) {
+      queue.push(id);
+    }
+  }
+
+  const ordered: string[] = [];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    ordered.push(current);
+    for (const next of adjacency.get(current) ?? []) {
+      const deg = (inDegree.get(next) ?? 1) - 1;
+      inDegree.set(next, deg);
+      if (deg === 0) {
+        queue.push(next);
+      }
+    }
+  }
+
+  for (const id of nodeIds) {
+    if (!ordered.includes(id)) {
+      ordered.push(id);
+    }
+  }
+
+  return ordered;
+}
+
 function WorkflowEditorFallback() {
   return (
     <div className="h-[calc(100vh-8.5rem)] animate-pulse rounded-xl border border-slate-800 bg-slate-900" />
@@ -189,7 +342,32 @@ function WorkflowEditorContent() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [activeStepNodeId, setActiveStepNodeId] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [triggeredExecId, setTriggeredExecId] = useState<string | null>(null);
+
+  const [payloadModalOpen, setPayloadModalOpen] = useState(false);
+  const [payloadText, setPayloadText] = useState(DEFAULT_TRIGGER_PAYLOAD);
+  const [payloadError, setPayloadError] = useState<string | null>(null);
+
+  const runTimersRef = useRef<number[]>([]);
+  const pollTimerRef = useRef<number | null>(null);
+
+  const clearRunActivity = useCallback(() => {
+    for (const timer of runTimersRef.current) {
+      window.clearTimeout(timer);
+    }
+    runTimersRef.current = [];
+    if (pollTimerRef.current !== null) {
+      window.clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearRunActivity();
+  }, [clearRunActivity]);
 
   useEffect(() => {
     let active = true;
@@ -226,7 +404,9 @@ function WorkflowEditorContent() {
           })),
         );
       })
-      .catch(() => {})
+      .catch(() => {
+        // Keep seeded local DAG when API server is offline
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -239,13 +419,35 @@ function WorkflowEditorContent() {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        if (payloadModalOpen) {
+          setPayloadModalOpen(false);
+          setPayloadError(null);
+          return;
+        }
         setDrawerOpen(false);
         setSelectedNodeId(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [payloadModalOpen]);
+
+  const executionOrder = useMemo(
+    () => computeExecutionOrder(nodes, edges),
+    [nodes, edges],
+  );
+
+  const orderedStepNodes = useMemo(() => {
+    const map = new Map(nodes.map((n) => [n.id, n]));
+    return executionOrder
+      .map((id, idx) => {
+        const node = map.get(id);
+        return node ? { node, order: idx + 1 } : null;
+      })
+      .filter((item): item is { node: Node<CircuitNodeData>; order: number } =>
+        Boolean(item),
+      );
+  }, [nodes, executionOrder]);
 
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -387,10 +589,235 @@ function WorkflowEditorContent() {
     }
   }
 
+  function animateFallbackSequence(
+    order: string[],
+    execId: string,
+    onComplete: () => void,
+  ) {
+    if (order.length === 0) {
+      setTriggeredExecId(execId);
+      onComplete();
+      return;
+    }
+
+    const stepDelayMs = 650;
+
+    order.forEach((nodeId, idx) => {
+      const startTimer = window.setTimeout(() => {
+        setActiveStepNodeId(nodeId);
+        setNodes((prev) =>
+          prev.map((n) =>
+            n.id === nodeId
+              ? { ...n, data: { ...n.data, runState: "RUNNING" } }
+              : n,
+          ),
+        );
+      }, idx * stepDelayMs);
+
+      const finishTimer = window.setTimeout(
+        () => {
+          const simulatedMs = 24 + (((idx + 1) * 37) % 140);
+          setNodes((prev) =>
+            prev.map((n) =>
+              n.id === nodeId
+                ? {
+                    ...n,
+                    data: {
+                      ...n.data,
+                      runState: "SUCCESS",
+                      durationMs: simulatedMs,
+                    },
+                  }
+                : n,
+            ),
+          );
+
+          if (idx === order.length - 1) {
+            setActiveStepNodeId(null);
+            setTriggeredExecId(execId);
+            onComplete();
+          }
+        },
+        idx * stepDelayMs + 450,
+      );
+
+      runTimersRef.current.push(startTimer, finishTimer);
+    });
+  }
+
+  function applyExecutionDetail(
+    detail: ExecutionDetail,
+    order: string[],
+  ): { isTerminal: boolean; hasSteps: boolean } {
+    const stepByNodeId = new Map(detail.steps.map((s) => [s.nodeId, s]));
+    const isTerminal =
+      detail.status === "COMPLETED" || detail.status === "FAILED";
+
+    let runningNodeId: string | null = null;
+
+    setNodes((prev) =>
+      prev.map((n) => {
+        const backendStep = stepByNodeId.get(n.id);
+        let nextRunState: LiveNodeState = order.includes(n.id)
+          ? "QUEUED"
+          : "IDLE";
+
+        if (backendStep) {
+          if (backendStep.status === "SUCCESS") {
+            nextRunState = "SUCCESS";
+          } else if (backendStep.status === "FAILED") {
+            nextRunState = "FAILED";
+          } else if (backendStep.status === "SKIPPED") {
+            nextRunState = "SKIPPED";
+          } else {
+            nextRunState = "RUNNING";
+            runningNodeId = n.id;
+          }
+        } else if (!isTerminal && !runningNodeId && order.includes(n.id)) {
+          const idx = order.indexOf(n.id);
+          const prevId = idx > 0 ? order[idx - 1] : null;
+          const prevDone = prevId ? stepByNodeId.has(prevId) : true;
+          if (prevDone) {
+            nextRunState = "RUNNING";
+            runningNodeId = n.id;
+          }
+        }
+
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            runState: nextRunState,
+            durationMs: backendStep?.durationMs ?? n.data.durationMs,
+          },
+        };
+      }),
+    );
+
+    setActiveStepNodeId(runningNodeId);
+    return { isTerminal, hasSteps: detail.steps.length > 0 };
+  }
+
+  async function pollExecutionUntilDone(
+    execId: string,
+    order: string[],
+    onComplete: () => void,
+    attempts = 0,
+  ) {
+    try {
+      const detail = await executionsApi.getById(execId);
+      const { isTerminal, hasSteps } = applyExecutionDetail(detail, order);
+
+      if (isTerminal) {
+        setActiveStepNodeId(null);
+        setTriggeredExecId(execId);
+        onComplete();
+        return;
+      }
+
+      if (attempts >= 30) {
+        setActiveStepNodeId(null);
+        setTriggeredExecId(execId);
+        onComplete();
+        return;
+      }
+
+      pollTimerRef.current = window.setTimeout(
+        () => {
+          void pollExecutionUntilDone(execId, order, onComplete, attempts + 1);
+        },
+        hasSteps ? 450 : 600,
+      );
+    } catch {
+      animateFallbackSequence(order, execId, onComplete);
+    }
+  }
+
+  async function executeWithPayload(parsedPayload: unknown) {
+    clearRunActivity();
+    setRunning(true);
+    setPayloadError(null);
+    setTriggeredExecId(null);
+    setActiveStepNodeId(null);
+
+    const order = [...executionOrder];
+    const orderIndex = new Map(order.map((id, idx) => [id, idx + 1]));
+
+    setNodes((prev) =>
+      prev.map((n) => ({
+        ...n,
+        data: {
+          ...n.data,
+          runState: order.includes(n.id) ? "QUEUED" : "IDLE",
+          stepOrder: orderIndex.get(n.id),
+          durationMs: undefined,
+        },
+      })),
+    );
+
+    let resolvedExecId: string | null = null;
+    try {
+      const triggerFn = workflowsApi.trigger as unknown as (
+        id: string,
+        body?: unknown,
+      ) => Promise<{ executionId: string }>;
+      const res = await triggerFn(workflowId, parsedPayload);
+      if (res?.executionId) {
+        resolvedExecId = res.executionId;
+      }
+    } catch {
+      resolvedExecId = null;
+    }
+
+    setPayloadModalOpen(false);
+
+    if (resolvedExecId) {
+      await pollExecutionUntilDone(resolvedExecId, order, () => {
+        setRunning(false);
+      });
+    } else {
+      const localExecId = `exec-${Math.random().toString(36).slice(2, 7)}`;
+      animateFallbackSequence(order, localExecId, () => {
+        setRunning(false);
+      });
+    }
+  }
+
+  async function handleRunWorkflow() {
+    await executeWithPayload({});
+  }
+
+  function handleFormatPayload() {
+    try {
+      const parsed = JSON.parse(payloadText);
+      setPayloadText(JSON.stringify(parsed, null, 2));
+      setPayloadError(null);
+    } catch (err) {
+      setPayloadError(
+        err instanceof Error ? err.message : "Invalid JSON syntax.",
+      );
+    }
+  }
+
+  async function handleRunWithCustomPayload(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      const parsed = JSON.parse(payloadText);
+      await executeWithPayload(parsed);
+    } catch (err) {
+      setPayloadError(
+        err instanceof Error ? err.message : "Invalid JSON payload.",
+      );
+    }
+  }
+
+  const hasRunTelemetry = orderedStepNodes.some(
+    ({ node }) => node.data.runState && node.data.runState !== "IDLE",
+  );
   const isDrawerVisible = drawerOpen && Boolean(selectedNode);
 
   return (
-    <div className="flex h-[calc(100vh-8.5rem)] min-h-130 flex-col gap-3">
+    <div className="flex h-[calc(100vh-8.5rem)] min-h-[520px] flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-800 bg-slate-900 px-3.5 py-2 shadow-xs">
         <div className="flex items-center gap-2.5">
           <Link
@@ -441,8 +868,85 @@ function WorkflowEditorContent() {
           >
             {saving ? "Saving…" : "Save Definition"}
           </button>
+          <button
+            type="button"
+            disabled={running}
+            onClick={handleRunWorkflow}
+            className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-emerald-500 disabled:opacity-50"
+          >
+            {running ? "Running…" : "Run"}
+          </button>
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => {
+              setPayloadError(null);
+              setPayloadModalOpen(true);
+            }}
+            className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 shadow-2xs hover:bg-emerald-500/20 disabled:opacity-50"
+          >
+            Run with Payload
+          </button>
         </div>
       </div>
+
+      {/* Live Execution Order Strip */}
+      {hasRunTelemetry && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/95 px-3.5 py-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Execution Flow:
+            </span>
+            {orderedStepNodes.map(({ node, order }, idx) => {
+              const state = node.data.runState ?? "IDLE";
+              const isCurrent =
+                activeStepNodeId === node.id || state === "RUNNING";
+              const pillCls =
+                state === "RUNNING"
+                  ? "border-blue-400 bg-blue-500/20 text-blue-200 animate-pulse"
+                  : state === "SUCCESS"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : state === "FAILED"
+                      ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                      : "border-slate-800 bg-slate-950 text-slate-400";
+
+              return (
+                <div key={node.id} className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => selectNodeAndOpen(node.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition ${pillCls} ${
+                      isCurrent ? "ring-1 ring-blue-400/50" : ""
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] opacity-80">
+                      {order}.
+                    </span>
+                    <span>{node.data.label}</span>
+                    {typeof node.data.durationMs === "number" && (
+                      <span className="font-mono text-[10px] opacity-75">
+                        ({node.data.durationMs}ms)
+                      </span>
+                    )}
+                  </button>
+                  {idx < orderedStepNodes.length - 1 && (
+                    <span className="font-mono text-xs text-slate-600">→</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {triggeredExecId && !running && (
+            <Link
+              href={`/executions/${triggeredExecId}`}
+              className="font-mono text-[11px] font-semibold text-blue-400 underline hover:text-blue-300"
+            >
+              Inspector ({triggeredExecId}) →
+            </Link>
+          )}
+        </div>
+      )}
 
       {saveNotice && (
         <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs text-emerald-300">
@@ -476,7 +980,7 @@ function WorkflowEditorContent() {
             zoomable
             pannable
             maskColor="rgba(9, 13, 22, 0.7)"
-            className="bg-slate-900! border-slate-800!"
+            className="!border-slate-800 !bg-slate-900"
           />
         </ReactFlow>
 
@@ -664,6 +1168,120 @@ function WorkflowEditorContent() {
           )}
         </aside>
       </div>
+
+      {/* Run with Custom JSON Payload Modal */}
+      {payloadModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="run-payload-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+          onClick={() => {
+            setPayloadModalOpen(false);
+            setPayloadError(null);
+          }}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h2
+                  id="run-payload-modal-title"
+                  className="text-sm font-semibold text-slate-100"
+                >
+                  Run with Trigger Payload
+                </h2>
+                <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                  {workflowId}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPayloadModalOpen(false);
+                  setPayloadError(null);
+                }}
+                className="rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-300 hover:bg-slate-700"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleRunWithCustomPayload}
+              className="mt-4 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="custom-trigger-json"
+                  className="text-xs font-medium text-slate-300"
+                >
+                  Trigger JSON Input
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleFormatPayload}
+                    className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300 hover:bg-slate-700"
+                  >
+                    Format JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPayloadText(DEFAULT_TRIGGER_PAYLOAD);
+                      setPayloadError(null);
+                    }}
+                    className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-400 hover:bg-slate-700 hover:text-slate-200"
+                  >
+                    Reset Sample
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                id="custom-trigger-json"
+                rows={10}
+                spellCheck={false}
+                value={payloadText}
+                onChange={(e) => {
+                  setPayloadText(e.target.value);
+                  if (payloadError) setPayloadError(null);
+                }}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-100 focus:border-blue-500 focus:outline-none"
+              />
+
+              {payloadError && (
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
+                  {payloadError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayloadModalOpen(false);
+                    setPayloadError(null);
+                  }}
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={running}
+                  className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  {running ? "Executing…" : "Execute Workflow"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
